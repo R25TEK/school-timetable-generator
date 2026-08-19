@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { api } from '../api/client';
 import TimetableGrid from '../components/TimetableGrid';
 import EditEntryModal from '../components/EditEntryModal';
+import { exportPDF, exportCSV, printView } from '../utils/export';
 
 /**
  * Timetable views: Master / Per-Class / Per-Teacher.
@@ -55,6 +56,13 @@ export default function Timetable({ triggerGenerate }) {
     if (view === 'teacher') return filterId ? e.teacher_id === filterId : true;
     return true;
   });
+
+  // Derive filter name for export filenames
+  const filterName = view === 'class' && filterId
+    ? classes.find((c) => c.id === filterId)?.name
+    : view === 'teacher' && filterId
+      ? teachers.find((t) => t.id === filterId)?.name
+      : '';
 
   // Handle cell click — open modal
   const handleCellClick = (cellEntries, dayNum, periodNum) => {
@@ -126,6 +134,28 @@ export default function Timetable({ triggerGenerate }) {
         <span className="text-sm text-gray-400">
           {filtered.length} entries
         </span>
+
+        {/* Export buttons — no-print so they don't appear in print view */}
+        <div className="ml-auto flex gap-2 no-print">
+          <button
+            onClick={() => exportPDF(filtered, view, filterName)}
+            className="px-3 py-1 text-sm bg-gray-200 text-gray-700 rounded hover:bg-gray-300"
+          >
+            PDF
+          </button>
+          <button
+            onClick={() => exportCSV(filtered, view, filterName)}
+            className="px-3 py-1 text-sm bg-gray-200 text-gray-700 rounded hover:bg-gray-300"
+          >
+            CSV
+          </button>
+          <button
+            onClick={printView}
+            className="px-3 py-1 text-sm bg-gray-200 text-gray-700 rounded hover:bg-gray-300"
+          >
+            Print
+          </button>
+        </div>
       </div>
 
       <TimetableGrid
