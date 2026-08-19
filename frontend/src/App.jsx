@@ -2,11 +2,15 @@ import { useState, useEffect } from 'react';
 import { api } from './api/client';
 import Login from './pages/Login';
 import Admin from './pages/Admin';
+import Timetable from './pages/Timetable';
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [view, setView] = useState('admin'); // 'admin' | 'timetable'
   const [loading, setLoading] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const [generateResult, setGenerateResult] = useState(null);
+  const [triggerGenerate, setTriggerGenerate] = useState(0);
 
   useEffect(() => {
     api.get('/me.php')
@@ -18,6 +22,21 @@ export default function App() {
   const handleLogout = async () => {
     await api.post('/logout.php');
     setUser(null);
+  };
+
+  const handleGenerate = async () => {
+    setGenerating(true);
+    setGenerateResult(null);
+    try {
+      const res = await api.post('/generate.php');
+      setGenerateResult(res);
+      setTriggerGenerate((n) => n + 1); // signal Timetable to re-fetch
+      setView('timetable');
+    } catch (err) {
+      setGenerateResult({ ok: false, error: err.message });
+    } finally {
+      setGenerating(false);
+    }
   };
 
   if (loading) {
@@ -57,6 +76,13 @@ export default function App() {
                 Timetable
               </button>
             </nav>
+            <button
+              onClick={handleGenerate}
+              disabled={generating}
+              className="bg-green-500 hover:bg-green-600 text-white px-4 py-1 rounded text-sm font-medium disabled:opacity-50"
+            >
+              {generating ? 'Generating...' : 'Generate'}
+            </button>
             <span className="text-indigo-200 text-sm">{user.name}</span>
             <button onClick={handleLogout} className="text-sm hover:underline">
               Logout
@@ -65,14 +91,35 @@ export default function App() {
         </div>
       </header>
 
+      {/* Generate result banner */}
+      {generateResult && (
+        <div className={`max-w-5xl mx-auto px-4 mt-4 no-print`}>
+          {generateResult.ok ? (
+            <div className="bg-green-100 border border-green-300 text-green-800 rounded-lg p-4">
+              <p className="font-semibold">
+                Timetable generated — {generateResult.placed} entries placed
+                {generateResult.unplaced?.length > 0 && ` (${generateResult.unplaced.length} unscheduled)`}
+              </p>
+              {generateResult.unplaced?.length > 0 && (
+                <ul className="mt-2 text-sm list-disc list-inside">
+                  {generateResult.unplaced.map((u, i) => (
+                    <li key={i}>{u.class_name} — {u.subject_name}: {u.reason}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : (
+            <div className="bg-red-100 border border-red-300 text-red-800 rounded-lg p-4">
+              <p className="font-semibold">Generation failed: {generateResult.error}</p>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Main content */}
-      <main>
+      <main className="max-w-5xl mx-auto px-4 py-6">
         {view === 'admin' && <Admin />}
-        {view === 'timetable' && (
-          <div className="max-w-5xl mx-auto px-4 py-6 text-gray-500">
-            <p>Timetable views — coming in Task 6.</p>
-          </div>
-        )}
+        {view === 'timetable' && <Timetable triggerGenerate={triggerGenerate} />}
       </main>
     </div>
   );
