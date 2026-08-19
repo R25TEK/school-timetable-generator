@@ -8,6 +8,16 @@ require_login();
 $method = $_SERVER['REQUEST_METHOD'];
 
 switch ($method) {
+    case 'GET':
+        // WHY: Returns blocked slot IDs for a teacher — needed by AvailabilityManager UI
+        // to show which cells are already marked unavailable.
+        $teacher_id = $_GET['teacher_id'] ?? null;
+        if (!$teacher_id) error_out('teacher_id is required', 422);
+        $rows = db()->prepare('SELECT time_slot_id FROM teacher_avail WHERE teacher_id = ?');
+        $rows->execute([$teacher_id]);
+        respond($rows->fetchAll(PDO::FETCH_COLUMN));
+        break;
+
     case 'POST':
         $in = read_input();
         $teacher_id = $in['teacher_id'] ?? null;
