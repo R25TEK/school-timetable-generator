@@ -4,3 +4,5 @@ dist/
 cookies.txt
 php_server.log
 test_input.json
+desktop.ini
+.claude/

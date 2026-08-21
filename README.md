@@ -2,6 +2,8 @@
 
 A full-stack web application for automated school timetable generation with conflict detection, manual editing, and export capabilities. Built as coursework for Web Development Technologies.
 
+**Repo:** https://github.com/R25TEK/school-timetable-generator
+
 ## Features
 
 - **Admin CRUD** — manage Teachers, Subjects, Classes, Rooms, Time Slots, and Teacher Availability through a tabbed admin panel
@@ -36,6 +38,13 @@ A full-stack web application for automated school timetable generation with conf
 - **MariaDB** 10.4+ (included with XAMPP)
 
 ## Setup
+
+### 0. Clone
+
+```bash
+git clone https://github.com/R25TEK/school-timetable-generator.git
+cd school-timetable-generator
+```
 
 ### 1. Database (MariaDB on port 3307)
 
