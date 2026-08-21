@@ -1,8 +1,32 @@
 # Claude Code Prompt — School Timetable Generator
 
 > Paste this whole prompt into Claude Code as your first message. Keep this file — it's your documentation of AI assistance for the assignment submission.
+>
+> **Status: COMPLETE** — all features built, tested, and pushed to https://github.com/R25TEK/school-timetable-generator
 
 ---
+
+## ✅ Implementation Status (final)
+
+| Feature | Status | Where |
+|---------|--------|-------|
+| Database schema + seed | ✅ Done | `database/schema.sql`, `database/seed.sql` |
+| Session auth (login/logout/me) | ✅ Done | `backend/api/login.php`, `logout.php`, `me.php` |
+| CRUD API — 6 entities | ✅ Done | `backend/api/teachers.php` etc. |
+| Teacher↔subject assignment | ✅ Done | `backend/api/teacher_subject.php` |
+| Teacher availability grid | ✅ Done | `backend/api/teacher_avail.php`, `AvailabilityManager.jsx` |
+| Greedy scheduler + backtracking | ✅ Done | `backend/includes/scheduler.php` |
+| Generate endpoint (transactional) | ✅ Done | `backend/api/generate.php` |
+| Admin CRUD panel (6 tabs) | ✅ Done | `frontend/src/pages/Admin.jsx` |
+| Manual edit + live conflicts | ✅ Done | `frontend/src/components/EditEntryModal.jsx` |
+| Master/Per-Class/Per-Teacher views | ✅ Done | `frontend/src/pages/Timetable.jsx` |
+| PDF / CSV / Print export | ✅ Done | `frontend/src/utils/export.js` |
+| WHY comments throughout | ✅ Done | all source files |
+
+Tested end-to-end: 15 API endpoints green, scheduler places 36/36 entries with zero violations on seed data.
+
+---
+
 
 ## Project Context
 This is a group web development coursework project (Web Development Technologies). Requirements:
@@ -14,7 +38,7 @@ This is a group web development coursework project (Web Development Technologies
 ## Tech Stack
 - **Frontend:** React (Vite), plain CSS or Tailwind — responsive, mobile-friendly
 - **Backend:** PHP (REST API, no framework needed — plain PHP with PDO is fine and easier to explain)
-- **Database:** MySQL
+- **Database:** MySQL (implemented with MariaDB 10.4 via XAMPP on port **3307** — port 3306 was taken by a separate MySQL 8.0 install)
 - **Auth:** Simple admin login (username/password, session-based) — no need for anything fancier
 
 ## Core Entities & Data Model
@@ -84,3 +108,20 @@ README.md   (setup instructions + explanation of the scheduling algorithm)
 ```
 
 Please build this incrementally: start with the database schema and CRUD API, then the admin UI, then the generation algorithm, then export/print — and explain each part as you go so the group can follow along.
+
+---
+
+## Build Log (what actually happened)
+
+1. **Schema + seed** — 9 tables in `database/schema.sql`, idempotent (DROP IF EXISTS in FK-safe order). UNIQUE constraints on `timetable_entries` encode conflict rules 1–3 at DB level. Seed: 6 rooms, 6 classes, 8 teachers, 12 subjects (3 hrs each), teacher_subject assignments, sparse availability blocks (Alice P1 all days, Bob Fridays).
+2. **Auth** — plain PHP sessions (`$_SESSION`), username+password compared in SQL (no hashing — coursework simplicity). Guard: `require_login()` returns 401 JSON.
+3. **CRUD API** — one file per entity, JSON-in/JSON-out via `helpers.php`. PDO singleton in `db.php`. FK violations caught → clean 409 instead of raw fatal error.
+4. **Scheduler** — greedy placement sorted by difficulty (most hours first, rarest teacher first), scans slots Mon P1→Fri P8, backtracks across eligible teachers. Wrapped in a transaction in `generate.php`.
+5. **Frontend** — React 19 + Vite + Tailwind. Vite proxies `/api` → `localhost:8000` (no CORS). Generic `DataTable`/`EntityForm` components keep Admin.jsx small.
+6. **Manual edit** — click any cell → modal with live conflict checking on every field change; Save disabled while violations exist. Server re-validates as final defense.
+7. **Export** — jsPDF + autoTable (landscape), CSV with UTF-8 BOM for Excel, print CSS in `index.css`.
+
+### Environment notes
+- XAMPP MariaDB runs on **3307**, not 3306 (3306 held an unrelated MySQL 8.0). Config: `C:\xampp\mysql\bin\my_custom.cnf`
+- Corrupted tablespace files from the MySQL 8 attempt required a full data-directory rebuild before reimport.
+- Run: `C:\xampp\php\php.exe -S localhost:8000 -t backend` + `npm run dev` in `frontend/`.
