@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { DAYS, PERIODS } from '../utils/constants';
 import { subjectColor } from '../utils/colors';
 
@@ -27,8 +28,8 @@ export default function TimetableGrid({ entries, onCellClick }) {
 
       {/* One row per period: period label + 5 day cells */}
       {PERIODS.map((p) => (
-        <>
-          <div key={`label-${p}`} className="tt-period-label">P{p}</div>
+        <Fragment key={p}>
+          <div className="tt-period-label">P{p}</div>
           {DAYS.map((d, di) => {
             const dayNum = di + 1;
             const key = `${dayNum}-${p}`;
@@ -55,7 +56,7 @@ export default function TimetableGrid({ entries, onCellClick }) {
               </div>
             );
           })}
-        </>
+        </Fragment>
       ))}
     </div>
   );
